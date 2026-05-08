@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>House Price Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #F5F0E8;
+      --card:     #FFFDF8;
+      --border:   #E2D9C8;
+      --text:     #1C1A16;
+      --muted:    #7A7060;
+      --accent:   #C25E2A;
+      --accent-light: #FAE8DA;
+      --green:    #2E7D52;
+      --green-bg: #E3F2EC;
+      --input-bg: #F9F6F0;
+      --radius:   14px;
+      --shadow:   0 2px 16px rgba(0,0,0,0.07);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .wrapper {
+      width: 100%;
+      max-width: 460px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .header .icon {
+      width: 56px;
+      height: 56px;
+      background: var(--accent);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1rem;
+    }
+
+    .header .icon svg {
+      width: 28px;
+      height: 28px;
+      fill: #fff;
+    }
+
+    .header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2rem;
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .header p {
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      box-shadow: var(--shadow);
+    }
+
+    .field {
+      margin-bottom: 1.25rem;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.5rem;
+    }
+
+    .field label span {
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 0.78rem;
+      color: #B0A898;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+
+    .input-row:focus-within {
+      border-color: var(--accent);
+    }
+
+    .input-row input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 0.75rem 1rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      color: var(--text);
+      outline: none;
+    }
+
+    .input-row input::placeholder { color: #C0B8AC; }
+
+    .input-row .unit {
+      padding: 0 1rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      border-left: 1px solid var(--border);
+      background: var(--bg);
+      height: 100%;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .bedrooms-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .bed-btn {
+      padding: 0.6rem 0;
+      text-align: center;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .bed-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .bed-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .predict-btn {
+      width: 100%;
+      margin-top: 1.75rem;
+      padding: 0.9rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .predict-btn:hover  { opacity: 0.9; }
+    .predict-btn:active { transform: scale(0.99); }
+    .predict-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .result {
+      margin-top: 1.5rem;
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: none;
+    }
+
+    .result.show { display: block; }
+
+    .result-top {
+      background: var(--green-bg);
+      border: 1px solid #A8DBBE;
+      border-bottom: none;
+      border-radius: var(--radius) var(--radius) 0 0;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    .result-top .label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--green);
+      font-weight: 500;
+      margin-bottom: 0.4rem;
+    }
+
+    .result-top .price {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.6rem;
+      color: var(--green);
+      line-height: 1;
+    }
+
+    .result-bottom {
+      background: var(--card);
+      border: 1px solid #A8DBBE;
+      border-top: none;
+      border-radius: 0 0 var(--radius) var(--radius);
+      padding: 1rem 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+    }
+
+    .result-bottom .stat {
+      text-align: center;
+      padding: 0.5rem;
+    }
+
+    .result-bottom .stat + .stat {
+      border-left: 1px solid var(--border);
+    }
+
+    .result-bottom .stat .s-val {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .result-bottom .stat .s-key {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .error-box {
+      margin-top: 1.25rem;
+      background: #FEF0ED;
+      border: 1px solid #F5C2B0;
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      font-size: 0.875rem;
+      color: var(--accent);
+      display: none;
+    }
+
+    .error-box.show { display: block; }
+
+    .footer {
+      text-align: center;
+      margin-top: 1.5rem;
+      font-size: 0.78rem;
+      color: #B0A898;
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <div class="header">
+    <div class="icon">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+      </svg>
+    </div>
+    <h1>House Price Predictor</h1>
+    <p>Enter the details below to get an estimated price</p>
+  </div>
+
+  <div class="card">
+
+    <div class="field">
+      <label>Area <span>in square feet</span></label>
+      <div class="input-row">
+        <input type="number" id="area" placeholder="e.g. 2000" min="1" />
+        <span class="unit">sq ft</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Bedrooms</label>
+      <div class="bedrooms-grid" id="bedroom-grid">
+        <button class="bed-btn" data-val="1">1</button>
+        <button class="bed-btn" data-val="2">2</button>
+        <button class="bed-btn active" data-val="3">3</button>
+        <button class="bed-btn" data-val="4">4</button>
+        <button class="bed-btn" data-val="5">5</button>
+        <button class="bed-btn" data-val="6">6</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Age of House <span>in years</span></label>
+      <div class="input-row">
+        <input type="number" id="age" placeholder="e.g. 10" min="0" />
+        <span class="unit">yrs</span>
+      </div>
+    </div>
+
+    <button class="predict-btn" id="predict-btn" onclick="predict()">
+      <div class="spinner" id="spinner"></div>
+      <span id="btn-text">Predict Price</span>
+    </button>
+
+    <div class="error-box" id="error-box"></div>
+
+    <div class="result" id="result">
+      <div class="result-top">
+        <div class="label">Estimated Price</div>
+        <div class="price" id="price-display">—</div>
+      </div>
+      <div class="result-bottom">
+        <div class="stat">
+          <div class="s-val" id="r-area">—</div>
+          <div class="s-key">sq ft</div>
+        </div>
+        <div class="stat">
+          <div class="s-val" id="r-beds">—</div>
+          <div class="s-key">bedrooms</div>
+        </div>
+        <div class="stat">
+          <div class="s-val" id="r-age">—</div>
+          <div class="s-key">years old</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">Powered by Linear Regression &nbsp;·&nbsp; FastAPI + Uvicorn</div>
+
+</div>
+
+<script>
+  const API = "http://127.0.0.1:8000/predict";
+  let selectedBeds = 3;
+
+  document.querySelectorAll(".bed-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".bed-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedBeds = parseInt(btn.dataset.val);
+    });
+  });
+
+  function setLoading(on) {
+    const spinner  = document.getElementById("spinner");
+    const btnText  = document.getElementById("btn-text");
+    const btn      = document.getElementById("predict-btn");
+    spinner.style.display = on ? "block" : "none";
+    btnText.textContent   = on ? "Predicting…" : "Predict Price";
+    btn.disabled          = on;
+  }
+
+  function showError(msg) {
+    const box = document.getElementById("error-box");
+    box.textContent = msg;
+    box.classList.add("show");
+    document.getElementById("result").classList.remove("show");
+  }
+
+  function clearError() {
+    document.getElementById("error-box").classList.remove("show");
+  }
+
+  async function predict() {
+    clearError();
+
+    const area = parseFloat(document.getElementById("area").value);
+    const age  = parseFloat(document.getElementById("age").value);
+
+    if (!area || area <= 0)     return showError("Please enter a valid area in square feet.");
+    if (isNaN(age) || age < 0)  return showError("Please enter a valid age (0 or more years).");
+
+    setLoading(true);
+
+    try {
+      const res = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ area_sqft: area, bedrooms: selectedBeds, age_years: age })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || "Server error");
+      }
+
+      const data = await res.json();
+      const price = data.predicted_price;
+
+      document.getElementById("price-display").textContent =
+        "$" + Math.round(price).toLocaleString("en-US");
+
+      document.getElementById("r-area").textContent = area.toLocaleString();
+      document.getElementById("r-beds").textContent = selectedBeds;
+      document.getElementById("r-age").textContent  = age;
+
+      document.getElementById("result").classList.add("show");
+
+    } catch (e) {
+      if (e.message.includes("Failed to fetch")) {
+        showError("Cannot connect to API. Make sure the server is running on port 8000.");
+      } else {
+        showError(e.message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Enter") predict();
+  });
+</script>
+
+</body>
+</html>
